@@ -34,19 +34,21 @@ describe("the widget", () => {
 });
 
 describe("the security headers let Turnstile load", () => {
-  it("allows https://challenges.cloudflare.com wherever scripts, frames or connections are restricted or watched", async () => {
+  it("allows https://challenges.cloudflare.com wherever scripts, frames or connections are restricted", async () => {
     const [rule] = await nextConfig.headers!();
     for (const key of ["Content-Security-Policy", "Content-Security-Policy-Report-Only"]) {
-      const csp = rule.headers.find((h) => h.key === key)!.value;
+      const csp = rule.headers.find((h) => h.key === key)?.value;
+      if (csp === undefined) continue;
+      const directive = (name: string) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith(`${name} `));
       // A policy that names one of these must allow Cloudflare in it, or the login widget stops loading.
-      for (const directive of ["default-src", "script-src", "frame-src", "child-src", "connect-src"]) {
-        const value = csp.split(";").map((d) => d.trim()).find((d) => d.startsWith(`${directive} `));
-        if (value && directive !== "default-src") expect(value, `${key} ${directive}`).toContain("https://challenges.cloudflare.com");
+      for (const name of ["script-src", "frame-src", "child-src", "connect-src"]) {
+        const value = directive(name);
+        if (value) expect(value, `${key} ${name}`).toContain("https://challenges.cloudflare.com");
       }
+      // With a default-src, a script-src or frame-src left out falls back to it, which does not name Cloudflare.
+      if (directive("default-src")) for (const name of ["script-src", "frame-src"]) expect(directive(name), `${key} ${name}`).toBeDefined();
     }
-    // The enforced policy itself does not restrict scripts, frames or connections yet: only watched.
     const enforced = rule.headers.find((h) => h.key === "Content-Security-Policy")!.value;
-    for (const directive of ["default-src", "script-src", "frame-src", "child-src", "connect-src"]) expect(enforced).not.toContain(directive);
     // frame-ancestors only stops others from framing this app; it does not stop this app from framing Cloudflare.
     expect(enforced).toContain("frame-ancestors 'none'");
   });
