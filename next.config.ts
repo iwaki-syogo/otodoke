@@ -13,9 +13,11 @@ import { TRACKING_FORM_ORIGINS } from "./src/lib/carriers";
 //
 // Turnstile (challenges.cloudflare.com) needs its script and its frame, nothing else on this page
 // (developers.cloudflare.com/turnstile/reference/content-security-policy/; connect-src is kept for it as
-// before). This policy was watched (Report-Only) from 2026-11-25 and showed no violation on a full local
-// run with the real Turnstile, signed in. Inline scripts stay allowed: Next.js writes the page data
-// inline, and blocking those needs nonces (every page rendered per request).
+// before). This policy was watched (Report-Only) from 2026-11-25. On local production builds no page of
+// this site broke it: with the real sitekey, Turnstile's script and frame load on the sign-in pages (a
+// headless browser cannot pass its checkbox); with Cloudflare's always-pass test sitekey, sign-up, sign-in,
+// the settings and the password reset went through. Inline scripts stay allowed: Next.js writes the page
+// data inline, and blocking those needs nonces (every page rendered per request).
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 const formAction = ["form-action 'self'", ...TRACKING_FORM_ORIGINS].join(" ");
 const dev = process.env.NODE_ENV === "development";
